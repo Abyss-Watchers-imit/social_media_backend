@@ -1,75 +1,45 @@
 package main
 
 import (
-	"encoding/json"
+	"context"
 	"fmt"
 	"net/http"
+	"os"
 
 	"github.com/gorilla/mux"
+	"github.com/jackc/pgx/v5"
 )
 
-var posts []Post
+const (
+	PORT = ":8080"
+)
 
-func main() {
-
-	r := mux.NewRouter()
-
-	r.HandleFunc("/posts", MakePost).Methods("POST")
-	r.HandleFunc("/posts/{id}/like", LikePost).Methods("POST")
-	r.HandleFunc("/feed", GetFeed).Methods("GET")
-
-	http.ListenAndServe(":8080", r)
+type Env struct {
+	Conn *pgx.Conn
 }
 
 type Post struct {
-	Id      int
+	PostId  int
 	Author  string
 	Content string
 }
 
-func MakePost(w http.ResponseWriter, r *http.Request) {
-	var post Post
-	json.NewDecoder(r.Body).Decode(&post)
+func main() {
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-
-	responcePayload := struct {
-		PostId  int    "json:'post_id'"
-		Author  string "json:'author'"
-		Content string "json:'content'"
-	}{
-		PostId:  post.Id,
-		Author:  post.Author,
-		Content: post.Content,
-	}
-	err := json.NewEncoder(w).Encode(responcePayload)
-
-	posts = append(posts, post)
-
+	dbConn, err := est_conn()
 	if err != nil {
-		http.Error(w, "Failed encoding json", http.StatusInternalServerError)
-		return
+		fmt.Fprintf(os.Stderr, "Database connection failed: %v\n", err)
+		os.Exit(1)
 	}
-}
+	defer dbConn.Close(context.Background())
 
-func LikePost(w http.ResponseWriter, r *http.Request) {
-	vars := mux.Vars(r)
-	postID := vars["id"]
+	env := &Env{Conn: dbConn}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
+	r := mux.NewRouter()
 
-	response := fmt.Sprintf("{'post_liked_id':%s}", postID)
-	w.Write([]byte(response))
-}
+	r.HandleFunc("/posts", env.MakePost).Methods("POST")
+	r.HandleFunc("/posts/{id}/like", env.LikePost).Methods("POST")
+	r.HandleFunc("/feed", env.GetFeed).Methods("GET")
 
-func GetFeed(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-
-	err := json.NewEncoder(w).Encode(posts)
-	if err != nil {
-		http.Error(w, "Failed encoding posts", http.StatusInternalServerError)
-	}
+	http.ListenAndServe(PORT, r)
 }
