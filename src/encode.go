@@ -8,11 +8,15 @@ import (
 	"path/filepath"
 )
 
-func marshal_encode(w http.ResponseWriter, status int, payload any) {
+func marshal_encode(w http.ResponseWriter, status int, payload any, msg ...string) {
+	if len(msg) > 0 {
+		payload = map[string]string{"message": msg[0]}
+	}
+
 	data, err := json.Marshal(payload)
 	if err != nil {
-		log.Printf("Failed encoding posts: %v", err)
-		http.Error(w, "Failed encoding posts", http.StatusInternalServerError)
+		log.Printf("Failed encoding JSON: %v", err)
+		http.Error(w, "Failed encoding JSON", http.StatusInternalServerError)
 		return
 	}
 
