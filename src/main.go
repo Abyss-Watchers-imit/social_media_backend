@@ -41,6 +41,7 @@ func main() {
 	r.HandleFunc("/posts", env.MakePost).Methods("POST")
 	r.HandleFunc("/posts/{id}/like", env.LikePost).Methods("POST")
 	r.HandleFunc("/feed", env.GetFeed).Methods("GET")
+	r.PathPrefix("/").HandlerFunc(spaHandler("./static", "index.html"))
 
 	fmt.Println("Server listening on", PORT)
 	http.ListenAndServe(PORT, r)
