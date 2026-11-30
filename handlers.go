@@ -10,13 +10,30 @@ import (
 
 func (env *Env) MakePost(w http.ResponseWriter, r *http.Request) {
 	var post Post
-
 	ctx := r.Context()
 
-	json.NewDecoder(r.Body).Decode(&post)
+	//json decoding
+	err := json.NewDecoder(r.Body).Decode(&post)
+	if err != nil {
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		return
+	}
 
+	//DB query
+	query := `
+		INSERT INTO posts (postid, author, content) 
+		VALUES ($1, $2, $3);
+	`
+	_, err = env.Conn.Exec(ctx, query, post.PostId, post.Author, post.Content)
+	if err != nil {
+		fmt.Println("failed to insert post: %w\n", err)
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+
+	//Header + status code
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
+	w.WriteHeader(http.StatusCreated)
 
 	responcePayload := struct {
 		PostId  int    `json:"post_id"`
@@ -28,21 +45,11 @@ func (env *Env) MakePost(w http.ResponseWriter, r *http.Request) {
 		Content: post.Content,
 	}
 
-	err := json.NewEncoder(w).Encode(responcePayload)
-
-	if err != nil {
+	if err = json.NewEncoder(w).Encode(responcePayload); err != nil {
 		http.Error(w, "Failed encoding json", http.StatusInternalServerError)
 		return
 	}
 
-	query := `
-		INSERT INTO posts (postid, author, content) 
-		VALUES ($1, $2, $3);
-	`
-	_, err = env.Conn.Exec(ctx, query, post.PostId, post.Author, post.Content)
-	if err != nil {
-		fmt.Println("failed to insert post: %w", err)
-	}
 }
 
 func (env *Env) LikePost(w http.ResponseWriter, r *http.Request) {
