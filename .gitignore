@@ -1,0 +1,30 @@
+# Environment variables (keep .env.example, ignore real .env)
+.env
+.env.*
+!.env.example
+
+# Compiled Go binaries and build artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+/bin/
+/dist/
+social_media_backend
+
+# Go workspace file
+go.work
+go.work.sum
+
+# Editor / IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS generated files
+.DS_Store
+Thumbs.db
