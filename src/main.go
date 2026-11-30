@@ -1,13 +1,12 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"os"
 
 	"github.com/gorilla/mux"
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (
@@ -15,13 +14,14 @@ const (
 )
 
 type Env struct {
-	Conn *pgx.Conn
+	Conn *pgxpool.Pool
 }
 
 type Post struct {
-	PostId  int
-	Author  string
-	Content string
+	PostId  int    `json:"post_id"`
+	Author  string `json:"author"`
+	Content string `json:"content"`
+	Likes   int    `json:"likes"`
 }
 
 func main() {
@@ -31,15 +31,17 @@ func main() {
 		fmt.Fprintf(os.Stderr, "Database connection failed: %v\n", err)
 		os.Exit(1)
 	}
-	defer dbConn.Close(context.Background())
+	defer dbConn.Close()
 
 	env := &Env{Conn: dbConn}
 
 	r := mux.NewRouter()
+	r.Use(corsMiddleware)
 
 	r.HandleFunc("/posts", env.MakePost).Methods("POST")
 	r.HandleFunc("/posts/{id}/like", env.LikePost).Methods("POST")
 	r.HandleFunc("/feed", env.GetFeed).Methods("GET")
 
+	fmt.Println("Server listening on", PORT)
 	http.ListenAndServe(PORT, r)
 }
