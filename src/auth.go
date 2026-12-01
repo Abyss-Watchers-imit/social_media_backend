@@ -64,7 +64,7 @@ func (env *Env) Register(w http.ResponseWriter, r *http.Request) {
 		`
 
 	err = env.Conn.QueryRow(r.Context(), query, req.Name, req.Email, string(hash)).
-		Scan(&user.ID, &user.Name, &user.Email, *user.AvatarURL)
+		Scan(&user.ID, &user.Name, &user.Email, &user.AvatarURL)
 
 	if err != nil {
 		marshal_encode(w, http.StatusConflict, nil, "Неверный email или пароль")
@@ -109,6 +109,7 @@ func (env *Env) Login(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		marshal_encode(w, http.StatusUnauthorized, nil, "Неверный email или пароль")
+		return
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(password_hash), []byte(req.Password)); err != nil {
@@ -138,7 +139,7 @@ func (env *Env) GetMe(w http.ResponseWriter, r *http.Request) {
 
 	var user User
 	query := `
-		SELECT userid, email, avatar_url, bio
+		SELECT userid, name, email, avatar_url, bio
 		FROM users
 		WHERE userid = $1;
 	`
