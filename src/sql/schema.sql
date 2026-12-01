@@ -4,3 +4,13 @@ CREATE TABLE IF NOT EXISTS posts (
     content TEXT NOT NULL,
     likes INT NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS user (
+    userid SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    avatar_url TEXT,
+    bio TEXT,
+    create_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+)

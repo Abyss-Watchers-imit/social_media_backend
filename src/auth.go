@@ -90,9 +90,66 @@ func (env *Env) Login(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		marshal_encode(w, http.StatusBadRequest, nil, "Неверный формат запроса")
+		return
 	}
+
+	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
+
+	var user User
+	var password_hash string
+
+	query := `
+		SELECT userid, name, email, avatar_url, password_hash
+		FROM users
+		WHERE email = $1;
+	`
+
+	err := env.Conn.QueryRow(r.Context(), query, req.Email).
+		Scan(&user.ID, &user.Name, &user.Email, &user.AvatarURL, &password_hash)
+
+	if err != nil {
+		marshal_encode(w, http.StatusUnauthorized, nil, "Неверный email или пароль")
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(password_hash), []byte(req.Password)); err != nil {
+		marshal_encode(w, http.StatusUnauthorized, nil, "Неверный email или пароль")
+		return
+	}
+
+	token, err := generateJWT(user.ID)
+	if err != nil {
+		http.Error(w, "Failed to generate token", http.StatusInternalServerError)
+		return
+	}
+
+	marshal_encode(w, http.StatusOK, map[string]any{
+		"token": token,
+		"user":  user,
+	})
+
 }
 
 func (env *Env) GetMe(w http.ResponseWriter, r *http.Request) {
+	userID, ok := r.Context().Value(userIDKey).(int)
+	if !ok {
+		http.Error(w, "Unathorized", http.StatusUnauthorized)
+		return
+	}
+
+	var user User
+	query := `
+		SELECT userid, email, avatar_url, bio
+		FROM users
+		WHERE userid = $1;
+	`
+	err := env.Conn.QueryRow(r.Context(), query, userID).
+		Scan(&user.ID, &user.Name, &user.Email, &user.AvatarURL, &user.Bio)
+
+	if err != nil {
+		http.Error(w, "User not found", http.StatusNotFound)
+		return
+	}
+
+	marshal_encode(w, http.StatusOK, user)
 
 }

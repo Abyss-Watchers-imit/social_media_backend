@@ -38,9 +38,14 @@ func main() {
 	r := mux.NewRouter()
 	r.Use(corsMiddleware)
 
+	r.HandleFunc("/register", env.Register).Methods("POST", "OPTIONS")
+	r.HandleFunc("/login", env.Login).Methods("POST", "OPTIONS")
 	r.HandleFunc("/posts", env.MakePost).Methods("POST")
 	r.HandleFunc("/posts/{id}/like", env.LikePost).Methods("POST")
 	r.HandleFunc("/feed", env.GetFeed).Methods("GET")
+
+	r.Handle("/me", jwtMiddleware(http.HandlerFunc(env.GetMe))).Methods("GET", "OPTIONS")
+
 	r.PathPrefix("/").HandlerFunc(spaHandler("./static", "index.html"))
 
 	fmt.Println("Server listening on", PORT)
