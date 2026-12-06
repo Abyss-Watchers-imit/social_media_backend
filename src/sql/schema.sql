@@ -13,4 +13,11 @@ CREATE TABLE IF NOT EXISTS users (
     avatar_url TEXT,
     bio TEXT,
     create_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-)
+);
+
+CREATE TABLE IF NOT EXISTS post_likes (
+    postid INT NOT NULL REFERENCES posts(postid) ON DELETE CASCADE,
+    userid INT NOT NULL REFERENCES users(userid) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (postid, userid)
+);

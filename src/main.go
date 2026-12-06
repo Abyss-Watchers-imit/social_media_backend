@@ -6,23 +6,7 @@ import (
 	"os"
 
 	"github.com/gorilla/mux"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
-
-const (
-	PORT = ":8080"
-)
-
-type Env struct {
-	Conn *pgxpool.Pool
-}
-
-type Post struct {
-	PostId  int    `json:"post_id"`
-	Author  string `json:"author"`
-	Content string `json:"content"`
-	Likes   int    `json:"likes"`
-}
 
 func main() {
 
@@ -38,13 +22,17 @@ func main() {
 	r := mux.NewRouter()
 	r.Use(corsMiddleware)
 
-	r.HandleFunc("/register", env.Register).Methods("POST", "OPTIONS")
-	r.HandleFunc("/login", env.Login).Methods("POST", "OPTIONS")
-	r.HandleFunc("/posts", env.MakePost).Methods("POST")
-	r.HandleFunc("/posts/{id}/like", env.LikePost).Methods("POST")
-	r.HandleFunc("/feed", env.GetFeed).Methods("GET")
+	api := r.PathPrefix("/api").Subrouter()
 
-	r.Handle("/me", jwtMiddleware(http.HandlerFunc(env.GetMe))).Methods("GET", "OPTIONS")
+	api.HandleFunc("/register", env.Register).Methods("POST", "OPTIONS")
+	api.HandleFunc("/login", env.Login).Methods("POST", "OPTIONS")
+	api.HandleFunc("/feed", env.GetFeed).Methods("GET", "OPTIONS")
+
+	auth := api.NewRoute().Subrouter()
+	auth.Use(jwtMiddleware)
+	auth.HandleFunc("/me", env.GetMe).Methods("GET", "OPTIONS")
+	auth.HandleFunc("/posts", env.MakePost).Methods("POST", "OPTIONS")
+	auth.HandleFunc("/posts/{id}/like", env.LikePost).Methods("POST", "OPTIONS")
 
 	r.PathPrefix("/").HandlerFunc(spaHandler("./static", "index.html"))
 
