@@ -59,6 +59,7 @@ func (h *Handler) AddComment(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		utils.MarshalEncode(w, http.StatusNotFound, nil, "Post not found")
+		return
 	}
 
 	comment.CreatedAt = createdAt.Format(time.RFC3339)

@@ -41,6 +41,7 @@ func main() {
 	auth.HandleFunc("/posts", postH.MakePost).Methods("POST", "OPTIONS")
 	auth.HandleFunc("/posts/{id}/like", postH.LikePost).Methods("POST", "OPTIONS")
 	auth.HandleFunc("/upload", postH.UploadImage).Methods("POST", "OPTIONS")
+	auth.HandleFunc("/posts/{id}/comments", postH.AddComment).Methods("POST", "OPTIONS")
 
 	r.PathPrefix("/uploads/").Handler(http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads"))))
 	r.PathPrefix("/").HandlerFunc(utils.SpaHandler("./static", "index.html"))

@@ -49,7 +49,7 @@ func (h *Handler) GetFeed(w http.ResponseWriter, r *http.Request) {
 		for cRows.Next() {
 			var c utils.Comment
 			var createdAt time.Time
-			if err := cRows.Scan(&c.CommentID, &c.PostID, &c.Author, &c.Content, *&createdAt); err == nil {
+			if err := cRows.Scan(&c.CommentID, &c.PostID, &c.Author, &c.Content, &createdAt); err == nil {
 				c.CreatedAt = createdAt.Format(time.RFC3339)
 				feed[i].Comments = append(feed[i].Comments, c)
 			}
