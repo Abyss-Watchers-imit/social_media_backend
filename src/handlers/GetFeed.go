@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"time"
 	"twitter/utils"
 )
 
@@ -33,6 +34,29 @@ func (h *Handler) GetFeed(w http.ResponseWriter, r *http.Request) {
 	if err = rows.Err(); err != nil {
 		http.Error(w, "Row iteration error", http.StatusInternalServerError)
 		return
+	}
+
+	query = `
+		SELECT commentid, postid, author, content, created_at FROM comments WHERE postid = $1 ORDER BY commentid ASC
+	`
+
+	for i := range feed {
+		cRows, err := h.Conn.Query(ctx, query, feed[i].PostId)
+		if err != nil {
+			continue
+		}
+
+		for cRows.Next() {
+			var c utils.Comment
+			var createdAt time.Time
+			if err := cRows.Scan(&c.CommentID, &c.PostID, &c.Author, &c.Content, *&createdAt); err == nil {
+				c.CreatedAt = createdAt.Format(time.RFC3339)
+				feed[i].Comments = append(feed[i].Comments, c)
+			}
+		}
+
+		cRows.Close()
+
 	}
 
 	utils.MarshalEncode(w, http.StatusOK, feed)
