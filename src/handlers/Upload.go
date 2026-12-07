@@ -1,4 +1,4 @@
-package main
+package handlers
 
 import (
 	"fmt"
@@ -8,17 +8,18 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"twitter/utils"
 )
 
-func (env *Env) UploadImage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseMultipartForm(10 << 20); err != nil {
-		marshal_encode(w, http.StatusBadRequest, nil, "File too big or wrong format")
+		utils.MarshalEncode(w, http.StatusBadRequest, nil, "File too big or wrong format")
 		return
 	}
 
 	file, header, err := r.FormFile("image")
 	if err != nil {
-		marshal_encode(w, http.StatusBadRequest, nil, "Field image is missing")
+		utils.MarshalEncode(w, http.StatusBadRequest, nil, "Field image is missing")
 		return
 	}
 	defer file.Close()
@@ -40,7 +41,7 @@ func (env *Env) UploadImage(w http.ResponseWriter, r *http.Request) {
 	switch ext {
 	case ".jpg", ".jpeg", ".png", ".gif", ".webp":
 	default:
-		marshal_encode(w, http.StatusBadRequest, nil, "Поддерживаются только jpg, png, gif, webp")
+		utils.MarshalEncode(w, http.StatusBadRequest, nil, "Поддерживаются только jpg, png, gif, webp")
 		return
 	}
 
@@ -64,7 +65,7 @@ func (env *Env) UploadImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	marshal_encode(w, http.StatusCreated, map[string]string{
+	utils.MarshalEncode(w, http.StatusCreated, map[string]string{
 		"image_url": "/uploads/" + filename,
 	})
 }

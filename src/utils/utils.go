@@ -1,4 +1,4 @@
-package main
+package utils
 
 import (
 	"encoding/json"
@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 )
 
-func marshal_encode(w http.ResponseWriter, status int, payload any, msg ...string) {
+func MarshalEncode(w http.ResponseWriter, status int, payload any, msg ...string) {
 	if len(msg) > 0 {
 		payload = map[string]string{"message": msg[0]}
 	}
@@ -26,7 +26,7 @@ func marshal_encode(w http.ResponseWriter, status int, payload any, msg ...strin
 }
 
 // Add "os" and "path/filepath" to your imports in main.go
-func spaHandler(staticPath, indexPath string) http.HandlerFunc {
+func SpaHandler(staticPath, indexPath string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		path := filepath.Join(staticPath, r.URL.Path)
 		fi, err := os.Stat(path)

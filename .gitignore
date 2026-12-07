@@ -4,6 +4,7 @@
 !.env.example
 
 # Compiled Go binaries and build artifacts
+uploads/
 *.exe
 *.exe~
 *.dll

@@ -1,4 +1,4 @@
-package main
+package authe
 
 import (
 	"encoding/json"
@@ -6,10 +6,15 @@ import (
 	"os"
 	"strings"
 	"time"
+	"twitter/utils"
 
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
+
+type Handler struct {
+	*utils.Env
+}
 
 type User struct {
 	ID        int     `json:"id"`
@@ -28,14 +33,14 @@ func generateJWT(userID int) (string, error) {
 	return token.SignedString([]byte(os.Getenv("JWT_SECRET")))
 }
 
-func (env *Env) Register(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Name     string `json:"name"`
 		Email    string `json:"email"`
 		Password string `json:"password"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		marshal_encode(w, http.StatusBadRequest, nil, "Неверный формат запроса")
+		utils.MarshalEncode(w, http.StatusBadRequest, nil, "Неверный формат запроса")
 		return
 	}
 
@@ -44,7 +49,7 @@ func (env *Env) Register(w http.ResponseWriter, r *http.Request) {
 	req.Name = strings.TrimSpace(req.Name)
 
 	if req.Name == "" || req.Email == "" || len(req.Password) < 6 {
-		marshal_encode(w, http.StatusBadRequest, nil, "Заполните все поля (пароль минимум 6 символов)")
+		utils.MarshalEncode(w, http.StatusBadRequest, nil, "Заполните все поля (пароль минимум 6 символов)")
 		return
 	}
 
@@ -63,11 +68,11 @@ func (env *Env) Register(w http.ResponseWriter, r *http.Request) {
 		RETURNING userid, name, email, avatar_url;
 		`
 
-	err = env.Conn.QueryRow(r.Context(), query, req.Name, req.Email, string(hash)).
+	err = h.Conn.QueryRow(r.Context(), query, req.Name, req.Email, string(hash)).
 		Scan(&user.ID, &user.Name, &user.Email, &user.AvatarURL)
 
 	if err != nil {
-		marshal_encode(w, http.StatusConflict, nil, "Неверный email или пароль")
+		utils.MarshalEncode(w, http.StatusConflict, nil, "Неверный email или пароль")
 		return
 	}
 
@@ -77,19 +82,19 @@ func (env *Env) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	marshal_encode(w, http.StatusCreated, map[string]any{
+	utils.MarshalEncode(w, http.StatusCreated, map[string]any{
 		"token": token,
 		"user":  user,
 	})
 }
 
-func (env *Env) Login(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		marshal_encode(w, http.StatusBadRequest, nil, "Неверный формат запроса")
+		utils.MarshalEncode(w, http.StatusBadRequest, nil, "Неверный формат запроса")
 		return
 	}
 
@@ -104,16 +109,16 @@ func (env *Env) Login(w http.ResponseWriter, r *http.Request) {
 		WHERE email = $1;
 	`
 
-	err := env.Conn.QueryRow(r.Context(), query, req.Email).
+	err := h.Conn.QueryRow(r.Context(), query, req.Email).
 		Scan(&user.ID, &user.Name, &user.Email, &user.AvatarURL, &password_hash)
 
 	if err != nil {
-		marshal_encode(w, http.StatusUnauthorized, nil, "Неверный email или пароль")
+		utils.MarshalEncode(w, http.StatusUnauthorized, nil, "Неверный email или пароль")
 		return
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(password_hash), []byte(req.Password)); err != nil {
-		marshal_encode(w, http.StatusUnauthorized, nil, "Неверный email или пароль")
+		utils.MarshalEncode(w, http.StatusUnauthorized, nil, "Неверный email или пароль")
 		return
 	}
 
@@ -123,15 +128,15 @@ func (env *Env) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	marshal_encode(w, http.StatusOK, map[string]any{
+	utils.MarshalEncode(w, http.StatusOK, map[string]any{
 		"token": token,
 		"user":  user,
 	})
 
 }
 
-func (env *Env) GetMe(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(userIDKey).(int)
+func (h *Handler) GetMe(w http.ResponseWriter, r *http.Request) {
+	userID, ok := r.Context().Value(UserIDKey).(int)
 	if !ok {
 		http.Error(w, "Unathorized", http.StatusUnauthorized)
 		return
@@ -143,7 +148,7 @@ func (env *Env) GetMe(w http.ResponseWriter, r *http.Request) {
 		FROM users
 		WHERE userid = $1;
 	`
-	err := env.Conn.QueryRow(r.Context(), query, userID).
+	err := h.Conn.QueryRow(r.Context(), query, userID).
 		Scan(&user.ID, &user.Name, &user.Email, &user.AvatarURL, &user.Bio)
 
 	if err != nil {
@@ -151,6 +156,6 @@ func (env *Env) GetMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	marshal_encode(w, http.StatusOK, user)
+	utils.MarshalEncode(w, http.StatusOK, user)
 
 }

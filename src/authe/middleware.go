@@ -1,4 +1,4 @@
-package main
+package authe
 
 import (
 	"context"
@@ -12,9 +12,9 @@ import (
 
 type contextKey string
 
-const userIDKey contextKey = "userID"
+const UserIDKey contextKey = "userID"
 
-func jwtMiddleware(next http.Handler) http.Handler {
+func JwtMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodOptions {
 			next.ServeHTTP(w, r)
@@ -56,7 +56,7 @@ func jwtMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
-		ctx := context.WithValue(r.Context(), userIDKey, int(userIDFloat))
+		ctx := context.WithValue(r.Context(), UserIDKey, int(userIDFloat))
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

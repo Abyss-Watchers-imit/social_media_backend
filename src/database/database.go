@@ -1,4 +1,4 @@
-package main
+package database
 
 import (
 	"context"
@@ -11,10 +11,10 @@ import (
 	"github.com/joho/godotenv"
 )
 
-//go:embed sql/schema.sql
+//go:embed schema.sql
 var scriptDB string
 
-func est_conn() (*pgxpool.Pool, error) {
+func Est_conn() (*pgxpool.Pool, error) {
 
 	err := godotenv.Load()
 	if err != nil {
