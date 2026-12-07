@@ -33,7 +33,9 @@ func main() {
 	auth.HandleFunc("/me", env.GetMe).Methods("GET", "OPTIONS")
 	auth.HandleFunc("/posts", env.MakePost).Methods("POST", "OPTIONS")
 	auth.HandleFunc("/posts/{id}/like", env.LikePost).Methods("POST", "OPTIONS")
+	auth.HandleFunc("/uploads/", env.UploadImage).Methods("POST", "OPTIONS")
 
+	r.PathPrefix("/uploads").Handler(http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads"))))
 	r.PathPrefix("/").HandlerFunc(spaHandler("./static", "index.html"))
 
 	fmt.Println("Server listening on", PORT)

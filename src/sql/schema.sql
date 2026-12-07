@@ -2,7 +2,8 @@ CREATE TABLE IF NOT EXISTS posts (
     postid SERIAL PRIMARY KEY,
     author VARCHAR(50) NOT NULL,
     content TEXT NOT NULL,
-    likes INT NOT NULL DEFAULT 0
+    likes INT NOT NULL DEFAULT 0,
+    image_url TEXT
 );
 
 CREATE TABLE IF NOT EXISTS users (
@@ -21,3 +22,5 @@ CREATE TABLE IF NOT EXISTS post_likes (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (postid, userid)
 );
+
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS image_url TEXT;

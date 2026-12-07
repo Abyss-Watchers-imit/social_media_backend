@@ -22,11 +22,11 @@ func (env *Env) MakePost(w http.ResponseWriter, r *http.Request) {
 
 	//DB query
 	query := `
-		INSERT INTO posts (author, content) 
-		VALUES ($1, $2)
+		INSERT INTO posts (author, content, image_url) 
+		VALUES ($1, $2, $3)
 		RETURNING postid;
 	`
-	err = env.Conn.QueryRow(ctx, query, post.Author, post.Content).Scan(&post.PostId)
+	err = env.Conn.QueryRow(ctx, query, post.Author, post.Content, post.ImageURL).Scan(&post.PostId)
 	if err != nil {
 		fmt.Printf("failed to insert post: %v\n", err)
 		http.Error(w, "Database error", http.StatusInternalServerError)
@@ -114,7 +114,7 @@ func (env *Env) GetFeed(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 
-	query := "SELECT postid, author, content, likes FROM posts ORDER BY postid DESC"
+	query := "SELECT postid, author, content, image_url, likes FROM posts ORDER BY postid DESC"
 
 	rows, err := env.Conn.Query(ctx, query)
 	if err != nil {
@@ -127,7 +127,7 @@ func (env *Env) GetFeed(w http.ResponseWriter, r *http.Request) {
 
 	for rows.Next() {
 		var p Post
-		err := rows.Scan(&p.PostId, &p.Author, &p.Content, &p.Likes)
+		err := rows.Scan(&p.PostId, &p.Author, &p.Content, &p.ImageURL, &p.Likes)
 		if err != nil {
 			http.Error(w, "Error scanning rows", http.StatusInternalServerError)
 			return
@@ -147,7 +147,6 @@ func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 
 		if r.Method == http.MethodOptions {

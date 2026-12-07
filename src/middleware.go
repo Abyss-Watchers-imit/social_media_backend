@@ -16,13 +16,19 @@ const userIDKey contextKey = "userID"
 
 func jwtMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodOptions {
+			next.ServeHTTP(w, r)
+			return
+		}
+
 		authHeader := r.Header.Get("Authorization")
-		if !strings.HasPrefix(authHeader, "Bearer") {
+
+		if !strings.HasPrefix(authHeader, "Bearer ") {
 			http.Error(w, "Missing or invalid Auth header", http.StatusUnauthorized)
 			return
 		}
 
-		tokenStr := strings.TrimPrefix(authHeader, "Bearer")
+		tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
 		secret := []byte(os.Getenv("JWT_SECRET"))
 
 		token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (any, error) {
@@ -34,6 +40,7 @@ func jwtMiddleware(next http.Handler) http.Handler {
 		})
 
 		if err != nil || !token.Valid {
+			//fmt.Printf("JWT FAIL -> err: %v | tokenStr: %q | secretLen: %d\n", err, tokenStr, len(secret))
 			http.Error(w, "Invalid or expired token", http.StatusUnauthorized)
 			return
 		}

@@ -11,9 +11,10 @@ type Env struct {
 }
 
 type Post struct {
-	PostId  int      `json:"post_id"`
-	Author  string   `json:"author"`
-	Content string   `json:"content"`
-	Likes   int      `json:"likes"`
-	LikedBy []string `json:"likedBy"`
+	PostId   int      `json:"post_id"`
+	Author   string   `json:"author"`
+	Content  string   `json:"content"`
+	ImageURL *string  `json:"image_url"`
+	Likes    int      `json:"likes"`
+	LikedBy  []string `json:"likedBy"`
 }
