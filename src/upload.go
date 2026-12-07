@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -22,15 +23,28 @@ func (env *Env) UploadImage(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	ext := filepath.Ext(header.Filename)
+	ext := strings.ToLower(filepath.Ext(header.Filename))
+	if ext == "" {
+		switch header.Header.Get("Content-Type") {
+		case "image/jpeg":
+			ext = ".jpg"
+		case "image/png":
+			ext = ".png"
+		case "image/gif":
+			ext = ".gif"
+		case "image/webp":
+			ext = ".webp"
+		}
+	}
+
 	switch ext {
 	case ".jpg", ".jpeg", ".png", ".gif", ".webp":
 	default:
-		marshal_encode(w, http.StatusBadRequest, nil, "Supported formats are jpg, jpeg, png, gif, webp")
+		marshal_encode(w, http.StatusBadRequest, nil, "Поддерживаются только jpg, png, gif, webp")
 		return
 	}
 
-	if err := os.Mkdir("./uploads", os.ModePerm); err != nil {
+	if err := os.MkdirAll("./uploads", os.ModePerm); err != nil {
 		http.Error(w, "Server error", http.StatusInternalServerError)
 		return
 	}
