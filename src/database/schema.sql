@@ -23,4 +23,10 @@ CREATE TABLE IF NOT EXISTS post_likes (
     PRIMARY KEY (postid, userid)
 );
 
-ALTER TABLE posts ADD COLUMN IF NOT EXISTS image_url TEXT;
+CREATE TABLE IF NOT EXISTS comments (
+    commentid SERIAL PRIMARY KEY,
+    postid INT NOT NULL REFERENCES posts(postid) ON DELETE CASCADE,
+    author TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
